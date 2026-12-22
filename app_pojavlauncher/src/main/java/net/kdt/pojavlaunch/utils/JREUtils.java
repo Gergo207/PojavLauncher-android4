@@ -296,7 +296,8 @@ public class JREUtils {
         System.out.println(JVMArgs);
         
         initJavaRuntime();
-        setupExitTrap(ctx.getApplication());
+        // The xhook-based exit trap segfaults on Android 4.4 while hooking libc
+        if (Build.VERSION.SDK_INT >= 21) setupExitTrap(ctx.getApplication());
         chdir(Tools.DIR_GAME_NEW);
 
         final int exitCode = VMLauncher.launchJVM(userArgs.toArray(new String[0]));
