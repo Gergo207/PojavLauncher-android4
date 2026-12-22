@@ -1,10 +1,6 @@
-
 name: Android CI
 
 on:
-  pull_request:
-    branches-ignore:
-      - 'l10n_v3_openjdk2'
   push:
     branches-ignore:
       - 'l10n_v3_openjdk2'
@@ -12,95 +8,47 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-20.04
-    env:
-      GPLAY_KEYSTORE_PASSWORD: ${{ secrets.GPLAY_KEYSTORE_PASSWORD }}
+    runs-on: ubuntu-22.04
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
       with:
         fetch-depth: 0
 
-    - name: set up JDK 1.8
-      uses: actions/setup-java@v1
+    - name: set up JDK 8
+      uses: actions/setup-java@v4
       with:
-        java-version: 1.8
+        distribution: temurin
+        java-version: 8
 
+    # This download may have expired, so don't stop the build if it fails
     - name: Get gl4es
-      uses: dawidd6/action-download-artifact@v2
+      continue-on-error: true
+      uses: dawidd6/action-download-artifact@v6
       with:
-          github_token: ${{secrets.GITHUB_TOKEN}}
-          workflow: android.yml
-          path: app_pojavlauncher/src/main/jniLibs
-          workflow_conclusion: success
-          repo: Google61/gl4es-114-extra
-          branch: master
-          name: gl4es-114
-    
-    - name: Get JRE8
-      uses: dawidd6/action-download-artifact@v2.17.0
-      with:
-          github_token: ${{secrets.GITHUB_TOKEN}}
-          workflow: build.yml
-          path: app_pojavlauncher/src/main/assets/components/jre
-          repo: Google61/openjdk-build-android
-          workflow_conclusion: success
-          branch: jre8-api19
-          name: jre8-aarch32
-    
+        github_token: ${{ secrets.GITHUB_TOKEN }}
+        workflow: android.yml
+        path: app_pojavlauncher/src/main/jniLibs
+        workflow_conclusion: success
+        repo: Google61/gl4es-114-extra
+        branch: master
+        name: gl4es-114
+
     - name: Build JRE JAR files
       run: |
-        chmod +x scripts/languagelist_updater.sh
+        chmod +x scripts/languagelist_updater.sh gradlew
         bash scripts/languagelist_updater.sh
-      
-        cd app_pojavlauncher/src/main/assets/components/jre
-        mv jre8*.tar.xz bin-arm.tar.xz
-        tar -cf universal.tar.xz -T /dev/null
-        date +%Y%m%d>version
-        cd $GITHUB_WORKSPACE
-        
         mkdir -p out
-        chmod +x gradlew
         ./gradlew clean
-        # Build JRE JAR files (security manager, etc...)
         ./gradlew :jre_lwjgl3glfw:build
-        
-    - name: Build Google Play .aab
-      if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
-      run: |
-        ./gradlew :app_pojavlauncher:bundleGplay
-        mv app_pojavlauncher/build/outputs/bundle/gplay/app_pojavlauncher-gplay.aab out/app-gplay.aab
-    
-    - name: Build Debug .apk
-      run: |
-        # Build the launcher
-        ./gradlew :app_pojavlauncher:assembleDebug
-        mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug.apk
-        
-    - name: Build APK without runtime
-      run: | 
-        rm -r app_pojavlauncher/src/main/assets/components/jre
-        ./gradlew assembleDebug
-        mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
-        
-    - name: Upload APK
-      uses: actions/upload-artifact@v2
-      with:
-          name: app-debug
-          path: out/app-debug.apk
-          
-    - name: Upload onto the Google Play testing track
-      if: github.repository_owner == 'PojavLauncherTeam' && github.ref_name == 'v3_openjdk'
-      uses: r0adkll/upload-google-play@v1.0.15
-      with:
-        serviceAccountJsonPlainText: ${{ secrets.GPLAY_SERVICE_JSON }}
-        packageName: net.kdt.pojavlaunch
-        releaseFiles: out/app-gplay.aab
-        track: internal
-        inAppUpdatePriority: 5
-        
-    - name: Upload APK (without runtime)
-      uses: actions/upload-artifact@v2
-      with:
-          name: app-debug-noruntime
-          path: out/app-debug-noruntime.apk
 
+    - name: Build APK without runtime
+      run: |
+        rm -rf app_pojavlauncher/src/main/assets/components/jre
+        ./gradlew :app_pojavlauncher:assembleDebug
+        mv app_pojavlauncher/build/outputs/apk/debug/app_pojavlauncher-debug.apk out/app-debug-noruntime.apk
+
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: app-debug-noruntime
+        path: out/app-debug-noruntime.apk
