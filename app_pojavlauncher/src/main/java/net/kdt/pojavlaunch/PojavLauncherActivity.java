@@ -63,6 +63,7 @@ public class PojavLauncherActivity extends BaseLauncherActivity
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.launcher_main_v4);
+        findViewById(R.id.launchermainPlayButton).setOnClickListener(v -> launchGame(v));
 
 
         if (BuildConfig.DEBUG) {
