@@ -45,36 +45,10 @@ public class JREUtils {
     }
     
     public static String findInLdLibPath(String libName) {
-        String ldlibPath;
-        if(Build.VERSION.SDK_INT > 20) {
-        if(Os.getenv("LD_LIBRARY_PATH")==null) {
-            try {
-                if (LD_LIBRARY_PATH != null) {
-                    Os.setenv("LD_LIBRARY_PATH", LD_LIBRARY_PATH, true);
-                }else{
-                    return libName;
-                }
-            }catch (ErrnoException e) {
-                e.printStackTrace();
-                return libName;
-            }
-        }
-        ldlibPath = Os.getenv("LD_LIBRARY_PATH");
-        }else{
-        if(ReflectLibcore.getenv("LD_LIBRARY_PATH")==null) {
-        //    try {
-                if (LD_LIBRARY_PATH != null) {
-                    ReflectLibcore.setenv("LD_LIBRARY_PATH", LD_LIBRARY_PATH, true);
-                }else{
-                    return libName;
-                }
-        //    }catch (ErrnoException e) {
-        //        e.printStackTrace();
-        //        return libName;
-        //    }
-        }
-        ldlibPath = ReflectLibcore.getenv("LD_LIBRARY_PATH");
-        }
+        // Use our own copy of the path: reading it back from the environment
+        // can return null on Android 4.4
+        String ldlibPath = LD_LIBRARY_PATH;
+        if (ldlibPath == null) return libName;
         for (String libPath : ldlibPath.split(":")) {
             File f = new File(libPath, libName);
             if (f.exists() && f.isFile()) {
