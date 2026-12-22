@@ -8,6 +8,14 @@ public class ReflectLibcore {
     static Method setenvMetohd;
     static Method getenvMetohd;
     static Object os;
+    // Prepare on first use, even if the login screen never ran in this process
+    static {
+        try {
+            prepare();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
     public static void prepare() throws Exception{
         final Class<?> libcore = Class.forName("libcore.io.Libcore");
         final java.lang.reflect.Field fOs = libcore.getDeclaredField("os");
