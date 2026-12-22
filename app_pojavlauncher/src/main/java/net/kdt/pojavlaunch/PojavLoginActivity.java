@@ -90,7 +90,6 @@ public class PojavLoginActivity extends BaseActivity
     @Override
     protected void onCreate(Bundle savedInstanceState){
         super.onCreate(savedInstanceState); // false);
-        AppCompatDelegate.setCompatVectorFromResourcesEnabled(true);
         if(Build.VERSION.SDK_INT < 20) {
             try {
                 ReflectLibcore.prepare();
