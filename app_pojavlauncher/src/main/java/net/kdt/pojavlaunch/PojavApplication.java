@@ -55,7 +55,12 @@ public class PojavApplication extends Application
 			// Android 4.x can't reach Mojang's servers with its built-in TLS
 			if (Build.VERSION.SDK_INT < 21) {
 				try {
-					java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1);
+					java.security.Provider conscrypt = org.conscrypt.Conscrypt.newProvider();
+					java.security.Security.insertProviderAt(conscrypt, 1);
+					// Android 4.x keeps using its own sockets unless the factory is set explicitly
+					javax.net.ssl.SSLContext tls = javax.net.ssl.SSLContext.getInstance("TLS", conscrypt);
+					tls.init(null, null, null);
+					javax.net.ssl.HttpsURLConnection.setDefaultSSLSocketFactory(tls.getSocketFactory());
 				} catch (Throwable th) {
 					Log.e(CRASH_REPORT_TAG, "Could not enable Conscrypt", th);
 				}
