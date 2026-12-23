@@ -52,6 +52,14 @@ public class PojavApplication extends Application
 		
 		try {
 			super.onCreate();
+			// Android 4.x can't reach Mojang's servers with its built-in TLS
+			if (Build.VERSION.SDK_INT < 21) {
+				try {
+					java.security.Security.insertProviderAt(org.conscrypt.Conscrypt.newProvider(), 1);
+				} catch (Throwable th) {
+					Log.e(CRASH_REPORT_TAG, "Could not enable Conscrypt", th);
+				}
+			}
 			Tools.APP_NAME = getResources().getString(R.string.app_short_name);
 			
 			Tools.DIR_DATA = getDir("files", MODE_PRIVATE).getParent();
